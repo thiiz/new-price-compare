@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { Upload, Image as ImageIcon, X, Clipboard } from 'lucide-react';
 import { cn, validateImageFile, compressImage, getImageFromClipboard } from '@/lib/utils';
@@ -77,6 +77,21 @@ export default function ImageUploader({
     }
   };
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey && event.key === 'v') {
+        event.preventDefault();
+        handlePaste();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [handlePaste]);
+
   if (uploadState.preview) {
     return (
       <div className="relative">
@@ -144,7 +159,10 @@ export default function ImageUploader({
           <div className="flex gap-3">
             <button
               type="button"
-              onClick={handleFileSelect}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleFileSelect();
+              }}
               className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
               <ImageIcon className="h-4 w-4" />
@@ -153,7 +171,10 @@ export default function ImageUploader({
 
             <button
               type="button"
-              onClick={handlePaste}
+              onClick={(e) => {
+                e.stopPropagation();
+                handlePaste();
+              }}
               className="flex items-center gap-2 px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
             >
               <Clipboard className="h-4 w-4" />
