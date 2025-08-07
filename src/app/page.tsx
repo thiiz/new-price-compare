@@ -1,102 +1,194 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState } from 'react';
+import { KeyRound } from 'lucide-react';
+import ImageUploader from './components/ImageUploader';
+import ProductAnalysis from './components/ProductAnalysis';
+import PriceComparison from './components/PriceComparison';
+import LoadingSpinner from './components/LoadingSpinner';
+import { ImageUploadState, AnalysisState, ProductAnalysis as ProductAnalysisType } from '../../types';
+import { Github, Info, RefreshCw } from 'lucide-react';
+import { compressImage } from '@/lib/utils';
+
+export default function HomePage() {
+  const [imageState, setImageState] = useState<ImageUploadState>({
+    file: null,
+    preview: null,
+    isUploading: false,
+    error: null,
+  });
+
+  const [analysisState, setAnalysisState] = useState<AnalysisState>({
+    isLoading: false,
+    error: null,
+    result: null,
+  });
+
+  const [apiKey, setApiKey] = useState<string>('');
+
+  const handleImageSelect = async (imageData: string, file: File) => {
+    setImageState({
+      file,
+      preview: URL.createObjectURL(file),
+      isUploading: true,
+      error: null,
+    });
+    setAnalysisState({ isLoading: true, error: null, result: null });
+
+    try {
+      if (!apiKey) {
+        setAnalysisState({ isLoading: false, error: 'Por favor, insira sua API Key do Gemini.', result: null });
+        return;
+      }
+      const response = await fetch('/api/analyze-product', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageData, apiKey }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Falha na análise do produto');
+      }
+
+      const result: ProductAnalysisType = await response.json();
+      setAnalysisState({ isLoading: false, error: null, result });
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Ocorreu um erro desconhecido';
+      setAnalysisState({ isLoading: false, error: errorMessage, result: null });
+    } finally {
+      setImageState((prev: ImageUploadState) => ({ ...prev, isUploading: false }));
+    }
+  };
+
+  const handleRegenerate = async () => {
+    if (!imageState.file) return;
+
+    setAnalysisState({ isLoading: true, error: null, result: null });
+    try {
+      if (!apiKey) {
+        setAnalysisState({ isLoading: false, error: 'Por favor, insira sua API Key do Gemini.', result: null });
+        return;
+      }
+      const imageData = await compressImage(imageState.file);
+      const response = await fetch('/api/analyze-product', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageData, apiKey }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Falha na análise do produto');
+      }
+
+      const result: ProductAnalysisType = await response.json();
+      setAnalysisState({ isLoading: false, error: null, result });
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Ocorreu um erro desconhecido';
+      setAnalysisState({ isLoading: false, error: errorMessage, result: null });
+    }
+  };
+
+  const handleClear = () => {
+    setImageState({ file: null, preview: null, isUploading: false, error: null });
+    setAnalysisState({ isLoading: false, error: null, result: null });
+    if (imageState.preview) {
+      URL.revokeObjectURL(imageState.preview);
+    }
+  };
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
+    <div className="min-h-screen bg-gray-50">
+      <header className="bg-white shadow-sm">
+        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+          <h1 className="text-2xl font-bold text-gray-800">Price Finder AI</h1>
           <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
+            href="https://github.com/seu-usuario/price-finder-ai"
             target="_blank"
             rel="noopener noreferrer"
+            className="flex items-center gap-2 text-gray-600 hover:text-blue-600 transition-colors"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
+            <Github className="h-5 w-5" />
+            <span>GitHub</span>
           </a>
         </div>
+      </header>
+
+      <main className="container mx-auto p-4 md:p-8">
+        <div className="max-w-4xl mx-auto">
+          <div className="bg-white p-6 rounded-lg shadow-md mb-8">
+             <h2 className="text-xl font-semibold mb-4">1. Insira sua API Key do Google Gemini</h2>
+             <div className="relative mb-6">
+                <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+                <input
+                  type="password"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder="Cole sua API Key aqui"
+                  className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500"
+                />
+             </div>
+            <h2 className="text-xl font-semibold mb-4">2. Envie a imagem do produto</h2>
+            <ImageUploader
+              onImageSelect={handleImageSelect}
+              uploadState={imageState}
+              onClear={handleClear}
+            />
+          </div>
+
+          {analysisState.isLoading && (
+            <div className="flex justify-center my-8">
+              <LoadingSpinner text="Analisando produto, isso pode levar alguns segundos..." />
+            </div>
+          )}
+
+          {analysisState.error && (
+            <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-8" role="alert">
+              <strong className="font-bold">Erro: </strong>
+              <span className="block sm:inline">{analysisState.error}</span>
+            </div>
+          )}
+
+          {analysisState.result && (
+            <div className="space-y-8">
+              <div className="bg-white p-6 rounded-lg shadow-md">
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-xl font-semibold">3. Análise do Produto</h2>
+                  <button
+                    onClick={handleRegenerate}
+                    className="p-2 text-gray-500 hover:text-blue-600 rounded-full transition-colors"
+                    title="Analisar novamente"
+                  >
+                    <RefreshCw className="h-5 w-5" />
+                  </button>
+                </div>
+                <ProductAnalysis analysis={analysisState.result} />
+              </div>
+              <div className="bg-white p-6 rounded-lg shadow-md">
+                <h2 className="text-xl font-semibold mb-4">4. Comparativo de Preços</h2>
+                <PriceComparison analysis={analysisState.result.priceAnalysis} />
+              </div>
+            </div>
+          )}
+
+          {!analysisState.isLoading && !analysisState.result && (
+             <div className="text-center text-gray-500 py-8">
+                <Info className="mx-auto h-12 w-12 text-gray-400" />
+                <h3 className="mt-2 text-sm font-medium text-gray-900">Aguardando imagem</h3>
+                <p className="mt-1 text-sm text-gray-500">Os resultados da análise aparecerão aqui.</p>
+             </div>
+          )}
+        </div>
       </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+
+      <footer className="bg-white mt-12 py-6">
+        <div className="container mx-auto text-center text-gray-600">
+          <p>&copy; {new Date().getFullYear()} Price Finder AI. Todos os direitos reservados.</p>
+          <p className="text-sm mt-1">
+            Desenvolvido com Next.js, Gemini e Tailwind CSS.
+          </p>
+        </div>
       </footer>
     </div>
   );
