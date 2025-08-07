@@ -140,18 +140,18 @@ export default function ImageUploader({
         />
 
         <div className="flex flex-col items-center gap-4">
-          <div className="p-4 bg-gray-100 rounded-full">
+          <div className="p-4 rounded-full">
             <Upload className="h-8 w-8 text-gray-600" />
           </div>
 
           <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            <h3 className="text-lg font-semibold mb-2">
               Envie uma foto do produto
             </h3>
-            <p className="text-gray-600 mb-4">
+            <p className="text-muted-foreground mb-4">
               Arraste e solte uma imagem aqui, ou clique para selecionar
             </p>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-muted-foreground">
               Suporta JPG, PNG, WebP até 10MB
             </p>
           </div>
