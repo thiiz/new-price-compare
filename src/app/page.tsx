@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { KeyRound } from 'lucide-react';
 import ImageUploader from './components/ImageUploader';
 import ProductAnalysis from './components/ProductAnalysis';
@@ -25,6 +25,18 @@ export default function HomePage() {
   });
 
   const [apiKey, setApiKey] = useState<string>('');
+
+  useEffect(() => {
+    const storedApiKey = localStorage.getItem('geminiApiKey');
+    if (storedApiKey) {
+      setApiKey(storedApiKey);
+    }
+  }, []);
+
+  const handleApiKeyChange = (newApiKey: string) => {
+    setApiKey(newApiKey);
+    localStorage.setItem('geminiApiKey', newApiKey);
+  };
 
   const handleImageSelect = async (imageData: string, file: File) => {
     setImageState({
@@ -124,7 +136,7 @@ export default function HomePage() {
                 <input
                   type="password"
                   value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
+                  onChange={(e) => handleApiKeyChange(e.target.value)}
                   placeholder="Cole sua API Key aqui"
                   className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-blue-500 focus:border-blue-500"
                 />
